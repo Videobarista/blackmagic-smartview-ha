@@ -216,13 +216,14 @@ def _enable_keepalive(writer: asyncio.StreamWriter) -> None:
         return
     try:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
-        for name, value in (
-            ("TCP_KEEPIDLE", KEEPALIVE_IDLE),
-            ("TCP_KEEPINTVL", KEEPALIVE_INTERVAL),
-            ("TCP_KEEPCNT", KEEPALIVE_COUNT),
-            ("TCP_USER_TIMEOUT", TCP_USER_TIMEOUT_MS),
+        # Option names written out, so scripts/check_local_only.py can verify
+        # that nothing else is taken from the socket module.
+        for option, value in (
+            (getattr(socket, "TCP_KEEPIDLE", None), KEEPALIVE_IDLE),
+            (getattr(socket, "TCP_KEEPINTVL", None), KEEPALIVE_INTERVAL),
+            (getattr(socket, "TCP_KEEPCNT", None), KEEPALIVE_COUNT),
+            (getattr(socket, "TCP_USER_TIMEOUT", None), TCP_USER_TIMEOUT_MS),
         ):
-            option = getattr(socket, name, None)
             if option is not None:
                 sock.setsockopt(socket.IPPROTO_TCP, option, value)
     except OSError as err:

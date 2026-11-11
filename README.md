@@ -6,6 +6,8 @@
 [![CodeQL](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/codeql.yml)
 [![Tests](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/tests.yml)
 [![Quality scale: Bronze](https://img.shields.io/badge/quality%20scale-Bronze%20aligned-cd7f32.svg)](#quality-scale)
+[![Local only](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/local-only.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/local-only.yml)
+[![IoT class](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVideobarista%2Fblackmagic-smartview-ha%2Fmain%2Fcustom_components%2Fblackmagic_smartview%2Fmanifest.json&query=%24.iot_class&label=IoT%20class&color=41BDF5)](#local-only)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/Videobarista/blackmagic-smartview-ha)](https://github.com/Videobarista/blackmagic-smartview-ha/releases)
 
@@ -292,6 +294,36 @@ What the integration adds itself:
 
 See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
+## Local only
+
+The integration only talks to your device, never to the internet or any other
+service. Two automated checks back the **Local only** badge:
+
+- `scripts/check_local_only.py` (the badge's workflow) reads the manifest and
+  the code: local IoT class, no dependencies, no extra Python packages, no
+  HTTP, no listeners or webhooks, no external programs, connections only from
+  `client.py` with the configured address, and no hard-coded internet
+  addresses. One narrow exception is written out in the script: `client.py`
+  reads TCP keepalive constants from Python's `socket` module, so a switched-off
+  device is noticed; nothing else may be used from it.
+- The tests run the real client against simulated devices and record every
+  connection during the config flow (manual and discovery), setup, pushed
+  updates, a reconnect and commands. All of them go to the configured address
+  and port; anything else is refused, and UDP is not used at all.
+
+What goes over the network: one TCP connection to the device (9992 or 9996).
+When you let the config flow detect the device, it tries those two ports on the
+address you entered, and from then on only the one that answered. Discovery
+uses Home Assistant's own mDNS listener; the integration opens nothing for it.
+If you enter a host name instead of an IP address, your system resolves it
+through its normal DNS.
+
+The **IoT class** badge shows the class declared in the manifest
+(`local_push`: the device pushes changes over the local network).
+
+This covers the integration itself; what Home Assistant does (for example its
+optional analytics) is up to your Home Assistant settings.
+
 ## Quality scale
 
 Aligned with the Home Assistant quality scale: Bronze. Home Assistant only
@@ -306,7 +338,8 @@ in the config flow and in reconfigure instead.
 The test suite covers the config flow (user with port detection, discovery and
 reconfigure), setup with the device on and off, all controls of both device
 families, diagnostics redaction, and the protocol client against a simulated
-SmartScope and Audio Monitor, including hostile input.
+SmartScope and Audio Monitor, including hostile input, and that every
+connection goes to the configured device (see [Local only](#local-only)).
 
 ## License
 
