@@ -5,11 +5,11 @@
 [![HACS](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hacs.yml)
 [![CodeQL](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/codeql.yml)
 [![Tests](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/tests.yml)
-[![Gold quality scale aligned](https://img.shields.io/badge/Gold%20quality%20scale-aligned-ffd700.svg)](#quality-scale)
+[![Quality scale: Gold aligned](https://img.shields.io/badge/quality%20scale-Gold%20aligned-ffd700.svg)](#quality-scale)
 [![Local only](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/local-only.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/local-only.yml)
 [![IoT class](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVideobarista%2Fblackmagic-smartview-ha%2Fmain%2Fcustom_components%2Fblackmagic_smartview%2Fmanifest.json&query=%24.iot_class&label=IoT%20class&color=41BDF5)](#local-only)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/Videobarista/blackmagic-smartview-ha)](https://github.com/Videobarista/blackmagic-smartview-ha/releases)
+[![Latest release](https://img.shields.io/github/v/release/Videobarista/blackmagic-smartview-ha?sort=semver)](https://github.com/Videobarista/blackmagic-smartview-ha/releases)
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Videobarista&repository=blackmagic-smartview-ha&category=integration)
 
