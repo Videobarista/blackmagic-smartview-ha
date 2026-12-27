@@ -1,8 +1,10 @@
-# Self-assessment against the Bronze tier of the Home Assistant integration
-# quality scale. Home Assistant only grades core integrations; this file
-# records which Bronze rules this custom integration follows.
+# Self-assessment against the Home Assistant integration quality scale, up to
+# and including Gold. Home Assistant only grades core integrations; this file
+# records, rule by rule, how this custom integration aligns with Bronze, Silver
+# and Gold. No official tier is claimed. Platinum is not a goal.
 # https://developers.home-assistant.io/docs/core/integration-quality-scale/
 rules:
+  # Bronze
   action-setup:
     status: exempt
     comment: The integration provides no service actions.
@@ -43,3 +45,83 @@ rules:
       has never been reached. The address is tested in the config flow and in
       reconfigure.
   unique-config-entry: done
+
+  # Silver
+  action-exceptions:
+    status: done
+    comment: >-
+      Every setting raises a translated error when the device refuses it or does
+      not answer, and a validation error for values that cannot be sent.
+  config-entry-unloading: done
+  docs-configuration-parameters:
+    status: exempt
+    comment: There is no options flow; the only settings are made in the config flow.
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable:
+    status: done
+    comment: >-
+      One info line when the device goes away (or is not reachable at startup)
+      and one when it is back; retries in between are logged at debug level only.
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: The devices have no password or other credentials.
+  test-coverage:
+    status: done
+    comment: Above 95%; the Tests workflow fails below that.
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: done
+    comment: >-
+      SmartView and SmartScope monitors via Home Assistant's zeroconf
+      (_blackmagic._tcp, class SmartView). The Audio Monitor is added by IP
+      address: how it announces itself has not been measured on a real unit, and
+      a matcher is not added on a guess.
+  discovery-update-info:
+    status: done
+    comment: >-
+      A SmartView announces a fixed unique ID (its MAC address). It identifies
+      the monitor, so a new IP address from DHCP is stored automatically; a host
+      name entered by hand is kept. An Audio Monitor is identified by the Unique
+      ID it reports over its protocol, so adding it again at its new address
+      updates the existing entry.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: >-
+      One device per config entry. The monitors of a SmartView are part of that
+      device and their number is fixed per model.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default:
+    status: done
+    comment: >-
+      The hostname sensor (it contains the MAC address) and the Audio Monitor's
+      headphone volume (which changed the speaker volume on a unit without
+      headphones) are disabled by default.
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues:
+    status: exempt
+    comment: >-
+      Nothing needs the user to act. A switched-off device is a normal state and
+      reconnects by itself; a changed address is followed (SmartView) or fixed
+      with reconfigure, which checks that the same device answers.
+  stale-devices:
+    status: exempt
+    comment: >-
+      One device per config entry; it is removed together with the entry. Its
+      monitors cannot disappear from it.

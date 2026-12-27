@@ -135,17 +135,28 @@ async def async_send(entity: SmartViewEntity, command: Awaitable[None], fields: 
     except SmartViewValueError as err:
         _LOGGER.debug("Refused to send to %s: %s", entity._client.host, err)
         raise ServiceValidationError(
-            "This value cannot be sent to the device: line breaks and other "
-            "control characters are not allowed."
+            translation_domain=DOMAIN, translation_key="invalid_value"
         ) from err
     except SmartViewCommandError as err:
         _LOGGER.debug("Rejected by %s: %s", entity._client.host, err)
         entity.async_write_ha_state()
         raise HomeAssistantError(
-            f"The device rejected this setting: {fields}. "
-            "Your model or firmware may not support it."
+            translation_domain=DOMAIN,
+            translation_key="rejected",
+            translation_placeholders={"fields": _describe(fields)},
         ) from err
     except SmartViewError as err:
         _LOGGER.debug("Command to %s failed: %s", entity._client.host, err)
         entity.async_write_ha_state()
-        raise HomeAssistantError(f"The device at {entity._client.host} did not respond.") from err
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="no_response",
+            translation_placeholders={"host": entity._client.host},
+        ) from err
+
+
+def _describe(fields: object) -> str:
+    """Return the fields of a command as readable text, e.g. ``Border: Red``."""
+    if isinstance(fields, dict):
+        return ", ".join(f"{key}: {value}" for key, value in fields.items())
+    return str(fields)

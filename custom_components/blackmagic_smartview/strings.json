@@ -273,5 +273,25 @@
         "audio_monitor": "Audio Monitor (port 9996)"
       }
     }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Cannot connect to the device at {host}: {error}"
+    },
+    "invalid_value": {
+      "message": "This value cannot be sent to the device: line breaks and other control characters are not allowed."
+    },
+    "rejected": {
+      "message": "The device rejected this setting ({fields}). Your model or firmware may not support it."
+    },
+    "no_response": {
+      "message": "The device at {host} did not respond."
+    },
+    "empty_name": {
+      "message": "The device name cannot be empty."
+    },
+    "rename_cooldown": {
+      "message": "The SmartView is still restarting its network after the last rename. Try again in {seconds} seconds."
+    }
   }
 }

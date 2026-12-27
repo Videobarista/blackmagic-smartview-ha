@@ -11,6 +11,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.core import callback
 from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
@@ -39,6 +40,8 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 _HOSTNAME_LABEL = re.compile(r"^(?!-)[A-Za-z0-9-]{1,63}(?<!-)$")
+# The fixed ID a SmartView announces (its MAC address, as hexadecimal digits)
+_ANNOUNCED_ID = re.compile(r"^[0-9a-f]{12}$")
 
 
 def valid_host(host: str) -> bool:
@@ -117,6 +120,24 @@ def _title(state: SmartViewState) -> str:
     return _name(state) or state.model or DEFAULT_NAME
 
 
+def _announced_id(properties: dict[str, Any]) -> str | None:
+    """Return the fixed unique ID from a SmartView's announcement, if it has a valid one."""
+    value = properties.get("unique id")
+    if not isinstance(value, str):
+        return None
+    value = value.strip().lower()
+    return value if _ANNOUNCED_ID.match(value) else None
+
+
+def _is_ip_address(host: str) -> bool:
+    """Return True for an IP address, False for a host name."""
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return True
+
+
 class SmartViewConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for SmartView, SmartScope and Audio Monitor devices."""
 
@@ -159,10 +180,20 @@ class SmartViewConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
-        """Handle a SmartView found via zeroconf (_blackmagic._tcp)."""
+        """Handle a SmartView found via zeroconf (_blackmagic._tcp).
+
+        The monitor announces a fixed unique ID (its MAC address). It identifies
+        the monitor, so Home Assistant follows it to a new IP address.
+        """
         host = discovery_info.host  # always an IP address from zeroconf
-        await self.async_set_unique_id(host.lower())
-        self._abort_if_unique_id_configured()
+        unique_id = _announced_id(discovery_info.properties) or host.lower()
+        self._async_adopt_entry_added_by_address(host, unique_id)
+        await self.async_set_unique_id(unique_id)
+        known = self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, unique_id)
+        # Follow a new IP address, but keep a host name that was entered by hand
+        follow = known is None or _is_ip_address(str(known.data.get(CONF_HOST, "")))
+        self._abort_if_unique_id_configured(updates={CONF_HOST: host} if follow else None)
+        self._async_abort_entries_match({CONF_HOST: host})
 
         try:
             state = await SmartViewClient.probe(host, DEFAULT_PORT)
@@ -185,7 +216,6 @@ class SmartViewConfigFlow(ConfigFlow, domain=DOMAIN):
                 title=_title(self._state),
                 data=entry_data(self._host, self._port, self._state),
             )
-        self._set_confirm_only()
         return self.async_show_form(
             step_id="zeroconf_confirm",
             description_placeholders={
@@ -194,6 +224,25 @@ class SmartViewConfigFlow(ConfigFlow, domain=DOMAIN):
                 "host": self._host,
             },
         )
+
+    @callback
+    def _async_adopt_entry_added_by_address(self, host: str, unique_id: str) -> None:
+        """Give a SmartView that was added (or ignored) by address its announced ID.
+
+        Before discovery recognised the announced ID, entries used the address as
+        unique ID. Updating it keeps the monitor from being offered again.
+        """
+        address = host.lower()
+        if unique_id == address:
+            return
+        entries = self._async_current_entries(include_ignore=True)
+        if any(entry.unique_id == unique_id for entry in entries):
+            return
+        for entry in entries:
+            device_type = entry.data.get(CONF_DEVICE_TYPE, DEVICE_TYPE_SMARTVIEW)
+            if entry.unique_id == address and device_type == DEVICE_TYPE_SMARTVIEW:
+                self.hass.config_entries.async_update_entry(entry, unique_id=unique_id)
+                return
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -239,9 +288,12 @@ class SmartViewConfigFlow(ConfigFlow, domain=DOMAIN):
                 ):
                     errors["base"] = "wrong_device"
                 else:
+                    # Keep an ID the device announced itself; an address ID moves along
+                    by_address = entry.unique_id in (None, host.lower())
                     return self.async_update_reload_and_abort(
                         entry,
-                        unique_id=_unique_id(new_host, state),
+                        unique_id=state.unique_id
+                        or (new_host.lower() if by_address else entry.unique_id),
                         data=entry_data(new_host, port, state),
                     )
         return self.async_show_form(

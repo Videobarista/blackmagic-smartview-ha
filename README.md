@@ -5,7 +5,7 @@
 [![HACS](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hacs.yml)
 [![CodeQL](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/codeql.yml)
 [![Tests](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/tests.yml)
-[![Quality scale: Bronze](https://img.shields.io/badge/quality%20scale-Bronze%20aligned-cd7f32.svg)](#quality-scale)
+[![Gold quality scale aligned](https://img.shields.io/badge/Gold%20quality%20scale-aligned-ffd700.svg)](#quality-scale)
 [![Local only](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/local-only.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/local-only.yml)
 [![IoT class](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVideobarista%2Fblackmagic-smartview-ha%2Fmain%2Fcustom_components%2Fblackmagic_smartview%2Fmanifest.json&query=%24.iot_class&label=IoT%20class&color=41BDF5)](#local-only)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -19,20 +19,90 @@ Blackmagic Audio Monitor 12G (Audio Monitor Ethernet Protocol, TCP port 9996).
 Both device families speak the same text protocol; the integration detects
 which one it is talking to.
 
-Developed for a **SmartScope Duo 4K** and an **Audio Monitor 12G**. SmartView
-Duo, SmartView HD, SmartView 4K and the Audio Monitor 12G G3 use the same
-protocols and should work too; the integration only creates the entities a
-device supports.
+Switch the tally border from an automation, put a waveform on the left screen
+and a vectorscope on the right when the show starts, follow the volume knob of
+the Audio Monitor live, and see at a glance when a monitor in the rack is off.
 
-## Status
+## Supported devices
 
-Running against a SmartScope Duo 4K (protocol version 1.3) and an Audio
-Monitor 12G (protocol version 1.0).
+| Device | Protocol | Port | Status |
+| --- | --- | --- | --- |
+| SmartScope Duo 4K | SmartView 1.3 | 9992 | tested |
+| Audio Monitor 12G | Audio Monitor 1.0 | 9996 | tested |
+| SmartView Duo, SmartView HD, SmartView 4K | SmartView | 9992 | same protocol, expected to work |
+| Audio Monitor 12G G3 | Audio Monitor 1.4 | 9996 | same protocol, expected to work |
 
-## Why local push
+The integration only creates the entities a device supports: it looks at what
+the device reports and at what its model is known to support. Other Blackmagic
+devices (HyperDeck, Videohub, ATEM, cameras, Teranex) use other protocols and
+are not supported here.
 
-The device sends a full state dump on connect and pushes changes after that.
-The integration holds one persistent connection and never polls.
+## Use cases
+
+- **Tally**: light the border of the monitor that shows the camera that is live
+  or recording, in red, green, blue or white.
+- **Show presets**: one script sets the scopes, audio channels and brightness of
+  every monitor for a show, a grade or a QC session.
+- **Audio**: mute the Audio Monitor during a call, pick the input, or follow the
+  front-panel volume knob in a dashboard.
+- **Studio overview**: a Connection sensor per device shows what is switched on;
+  dim the monitors when the studio is empty.
+- **Rack work**: the identify button shows a white border for 15 seconds, so you
+  find the right monitor.
+
+## Installation
+
+HACS → Custom repositories → add this repository URL → category
+**Integration** → install → restart Home Assistant. Then add a device in one of
+the two ways below.
+
+### Automatic discovery
+
+SmartView and SmartScope monitors announce themselves on the network (mDNS,
+`_blackmagic._tcp`). Home Assistant shows them under Settings → Devices &
+services → **Discovered**: click **Add** and confirm. The monitor announces a
+fixed ID, so Home Assistant recognises it, also when it gets a new IP address
+from DHCP. An Audio Monitor is added by hand.
+
+### Adding by hand
+
+Settings → Devices & services → Add integration → *Blackmagic SmartView /
+SmartScope / Audio Monitor*.
+
+| Field | What to enter |
+| --- | --- |
+| Host | IP address or host name of the device, without `http://`, a path or a port. A fixed IP address or DHCP reservation is recommended. |
+| Device | *Detect automatically* (default) tries 9992 (SmartView, SmartScope) and then 9996 (Audio Monitor). Pick *SmartView / SmartScope (port 9992)* or *Audio Monitor (port 9996)* to look for one type only. |
+
+The device must answer before it is added; the model, name and number of
+monitors are read from it.
+
+## Configuration options
+
+There are no options to set after adding the device: everything the device
+offers is an entity. To change the address, use **Reconfigure** (below).
+
+## Changing the IP address
+
+Settings → Devices & services → *Blackmagic SmartView / SmartScope / Audio
+Monitor* → three-dot menu on the entry → **Reconfigure** and enter the new address.
+The device type and port stay the same. The new address is only saved once
+the device answers on it. Entities, history, dashboards and
+automations all stay as they are.
+
+A discovered SmartView or SmartScope is followed to a new address by itself.
+An Audio Monitor is recognised by its Unique ID: reconfigure refuses an address
+where a different device answers, and adding an Audio Monitor that is already
+set up, at its new address, simply updates the address of the existing entry.
+
+Giving each device a DHCP reservation saves you from doing any of this.
+
+## How data is updated
+
+Local push. The device sends a full state dump on connect and pushes changes
+after that. The integration holds one persistent connection and never polls.
+Changes made elsewhere (front panel, Blackmagic setup software, a hard-wired
+tally) show up in Home Assistant at once.
 
 What the SmartScope Duo 4K does in practice, and how the integration deals
 with it:
@@ -59,34 +129,6 @@ What the Audio Monitor 12G does in practice:
 - Its Unique ID is used to recognise it, so a new IP address does not make it a
   different device.
 
-## Installation
-
-HACS → Custom repositories → add this repository URL → category
-**Integration** → install → restart Home Assistant → Settings → Devices &
-services → Add integration → *Blackmagic SmartView / SmartScope / Audio
-Monitor*.
-
-Enter the IP address of the device and keep **Device** on *Detect
-automatically*: the integration tries 9992 (SmartView, SmartScope) and then
-9996 (Audio Monitor). You can also pick *SmartView / SmartScope (port 9992)*
-or *Audio Monitor (port 9996)* to look for one type only. SmartView and
-SmartScope monitors that advertise themselves on the network are also
-discovered automatically; an Audio Monitor is added by IP address.
-
-## Changing the IP address
-
-Settings → Devices & services → *Blackmagic SmartView / SmartScope / Audio
-Monitor* → three-dot menu on the entry → **Reconfigure** and enter the new address.
-The device type and port stay the same. The new address is only saved once
-the device answers on it. Entities, history, dashboards and
-automations all stay as they are.
-
-An Audio Monitor is recognised by its Unique ID. Reconfigure refuses an address
-where a different device answers, and adding an Audio Monitor that is already
-set up, at its new address, simply updates the address of the existing entry.
-
-Giving each device a DHCP reservation saves you from doing any of this.
-
 ## When the device is switched off
 
 Switching off the studio is a normal situation, not an error:
@@ -94,19 +136,21 @@ Switching off the studio is a normal situation, not an error:
 - Short network hiccups are ignored. Only when the device has not answered for
   about a minute is it considered offline.
 - Then the **Connection** sensor turns off and all other entities become
-  unavailable. One line is logged at info level; nothing is logged as a warning
-  or error.
+  unavailable. One line is logged at info level, and one more when the device
+  is back; nothing is logged as a warning or error.
 - The integration keeps trying to reconnect in the background, at most once a
   minute, and picks the device up by itself when it comes back.
 - Home Assistant also starts normally while the device is off. Its type, model
   and number of monitors are remembered from the last connection, so all
   entities are there, just unavailable until the device is reachable.
 
-## Entities: SmartView and SmartScope
+## Supported functions
+
+### SmartView and SmartScope
 
 Each LCD is a monitor: **A** (left) and **B** (right) on a Duo.
 
-### Per monitor
+Per monitor:
 
 | Entity | Type | Models |
 | --- | --- | --- |
@@ -124,7 +168,7 @@ Scope options: picture (video monitor), waveform (luma), vectorscope 100% and
 75%, RGB parade, YUV parade, histogram, audio dBFS and audio dBVU. The audio
 channels select picks the pair shown on the audio meters (1 & 2 up to 15 & 16).
 
-### Device
+For the device:
 
 | Entity | Type |
 | --- | --- |
@@ -135,7 +179,7 @@ channels select picks the pair shown on the audio meters (1 & 2 up to 15 & 16).
 | Hostname (disabled by default: it contains the MAC address) | sensor |
 | Device name | text |
 
-## Entities: Audio Monitor
+### Audio Monitor
 
 | Entity | Type |
 | --- | --- |
@@ -166,45 +210,21 @@ output is in use). To avoid a sudden loud speaker, enable the entity only if
 you use headphones: Settings → Devices & services → the device → *Headphone
 volume* → enable.
 
-```yaml
-action: number.set_value
-target:
-  entity_id: number.studio_audio_monitor_speaker_volume
-data:
-  value: 120
-```
-
-## Tally
+### Tally
 
 The **tally** switch shows or hides the soft tally border. Switching it on uses
 the last colour that was active on that monitor, red by default. Pick the colour
 with **tally color**: red, green, blue, white or none.
 
-```yaml
-action: switch.turn_on
-target:
-  entity_id: switch.smartscope_monitor_a_tally
-```
-
-```yaml
-action: select.select_option
-target:
-  entity_id: select.smartscope_monitor_b_tally_color
-data:
-  option: green
-```
-
-Entity IDs start with the device name your monitor reports, so yours may differ.
-
 A tally signal on the DB-9 port always overrides the soft tally. The switch then
 follows what is actually on screen.
 
-## Identify
+### Identify
 
 Shows a white border around the picture for 15 seconds, to find the right
 monitor in a rack. It temporarily overrides any tally border.
 
-## Renaming the device
+### Renaming the device
 
 Names are up to 64 printable characters; line breaks are refused.
 
@@ -213,16 +233,160 @@ the new name. The connection drops for a moment and the integration reconnects
 by itself. A new rename is refused for 30 seconds, while the monitor restarts
 its network. Renaming an Audio Monitor (its *Label*) takes effect at once.
 
-## Network settings
+### Network settings
 
 DHCP and static IP are shown, not changed. One wrong value would make the
 device unreachable from Home Assistant, so change them in Blackmagic SmartView
 Setup or Blackmagic Audio Monitor Setup instead. (The Audio Monitor only allows
 that over USB anyway.)
 
+## Examples
+
+Entity IDs start with the device name your monitor reports, so yours may differ.
+The entities in the triggers (a recording camera, a studio occupancy sensor)
+stand for whatever you have.
+
+Tally on monitor A while a camera records:
+
+```yaml
+automation:
+  - alias: "Tally follows recording"
+    triggers:
+      - trigger: state
+        entity_id: switch.pyxis_6k_record
+        to: ["on", "off"]
+    actions:
+      - action: "switch.turn_{{ trigger.to_state.state }}"
+        target:
+          entity_id: switch.smartscope_duo_monitor_a_tally
+```
+
+Scopes for a grading session, from one script:
+
+```yaml
+script:
+  grading_scopes:
+    alias: "Grading scopes"
+    sequence:
+      - action: select.select_option
+        target:
+          entity_id: select.smartscope_duo_monitor_a_scope
+        data:
+          option: waveform_luma
+      - action: select.select_option
+        target:
+          entity_id: select.smartscope_duo_monitor_b_scope
+        data:
+          option: parade_rgb
+      - action: select.select_option
+        target:
+          entity_id: select.smartscope_duo_monitor_b_tally_color
+        data:
+          option: green
+```
+
+Dim both monitors when the studio is empty:
+
+```yaml
+automation:
+  - alias: "Dim monitors when the studio is empty"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.studio_occupancy
+        to: "off"
+        for: "00:15:00"
+    actions:
+      - action: number.set_value
+        target:
+          entity_id:
+            - number.smartscope_duo_monitor_a_brightness
+            - number.smartscope_duo_monitor_b_brightness
+        data:
+          value: 40
+```
+
+Set the Audio Monitor volume, or mute it:
+
+```yaml
+action: number.set_value
+target:
+  entity_id: number.studio_audio_monitor_speaker_volume
+data:
+  value: 120
+```
+
+```yaml
+action: switch.turn_on
+target:
+  entity_id: switch.studio_audio_monitor_mute
+```
+
+A notification when a monitor goes offline during the day:
+
+```yaml
+automation:
+  - alias: "SmartScope offline"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.smartscope_duo_connection
+        to: "off"
+    conditions:
+      - condition: time
+        after: "09:00:00"
+        before: "18:00:00"
+    actions:
+      - action: notify.notify
+        data:
+          message: "The SmartScope is not reachable."
+```
+
+## Known limitations
+
+- **No authentication.** Neither protocol has a password or encryption; see
+  [Security](#security).
+- **One extra connection.** The devices accept few connections at once. With
+  Blackmagic's setup software also connected, a new connection can be refused
+  for a moment; the integration retries by itself.
+- **SmartView settings are not echoed.** A SmartView does not report a change
+  back to the client that made it, so an acknowledged setting is shown straight
+  away (see [How data is updated](#how-data-is-updated)).
+- **Hard-wired tally wins.** A tally signal on the DB-9 port overrides the soft
+  tally border; the switch then shows what is on screen.
+- **Renaming restarts a SmartView's network.** The connection drops briefly and
+  a new rename is refused for 30 seconds.
+- **Network settings are read-only.** DHCP and static IP are shown, not changed.
+- **Headphone volume** is disabled by default; on an Audio Monitor 12G with
+  protocol 1.0 it changed the speaker volume when no headphones were connected.
+- **Audio delay and SDI output level** only exist on Audio Monitors that report
+  them (protocol 1.4).
+- **The Audio Monitor is not discovered automatically**; add it by IP address.
+- **Discovery does not cross VLANs** without an mDNS reflector.
+- **Up to eight monitors** (A to H) per SmartView; more is not read.
+
 ## Troubleshooting
 
-Add this to `configuration.yaml` to see the protocol traffic:
+**Cannot connect when adding.** Check the IP address (it is shown on the
+device's LCD or in Blackmagic SmartView Setup / Audio Monitor Setup), and that
+Home Assistant can reach TCP 9992 (SmartView, SmartScope) or 9996 (Audio
+Monitor): a firewall between VLANs is the usual cause. Close Blackmagic's setup
+software if it is connected, and try again.
+
+**Not discovered.** Discovery needs the monitor and Home Assistant in the same
+network (or an mDNS reflector). A monitor that is already set up, or ignored, is
+not offered again. Adding by IP address always works.
+
+**All entities unavailable.** The **Connection** sensor shows whether the
+device is reachable. A switched-off device is picked up again by itself. If the
+IP address changed, use **Reconfigure**, or give the device a DHCP reservation.
+
+**"The device rejected this setting".** The model or firmware does not support
+that value; the entity stays as the device reports it.
+
+**"The SmartView is still restarting its network".** Wait the number of seconds
+shown, then rename again.
+
+**Debug logging.** Add this to `configuration.yaml` to see the protocol
+traffic:
 
 ```yaml
 logger:
@@ -231,13 +395,9 @@ logger:
 ```
 
 **Download diagnostics** on the integration entry shows the full state dump the
-monitor sends, including fields this integration does not use yet. IP addresses
+device sends, including fields this integration does not use yet. IP addresses
 and the hostname are redacted and MAC addresses are masked, so the file can be
 attached to a public issue. Debug logs mask MAC addresses too.
-
-If the monitor rejects a setting (NAK), Home Assistant shows an error and the
-entity does not move. Unreachable monitors log at debug level on purpose: a
-switched-off monitor is normal, not an error worth filling your log with.
 
 ## Brand images
 
@@ -326,20 +486,31 @@ optional analytics) is up to your Home Assistant settings.
 
 ## Quality scale
 
-Aligned with the Home Assistant quality scale: Bronze. Home Assistant only
+Aligned with the Home Assistant quality scale: **Gold**. Home Assistant only
 grades core integrations, so this is a self-assessment, recorded rule by rule
 in [`quality_scale.yaml`](custom_components/blackmagic_smartview/quality_scale.yaml).
+Every Bronze, Silver and Gold rule is either done or exempt with a reason.
 
-One Bronze rule is deliberately exempt: *test-before-setup*. That rule wants
-setup to fail when the device cannot be reached, which would turn every
-switched-off studio into a "Failed to set up" error. The connection is tested
-in the config flow and in reconfigure instead.
+Exempt, and why:
 
-The test suite covers the config flow (user with port detection, discovery and
-reconfigure), setup with the device on and off, all controls of both device
-families, diagnostics redaction, and the protocol client against a simulated
-SmartScope and Audio Monitor, including hostile input, and that every
-connection goes to the configured device (see [Local only](#local-only)).
+- *test-before-setup*: that rule wants setup to fail when the device cannot be
+  reached, which would turn every switched-off studio into a "Failed to set up"
+  error. The connection is tested in the config flow and in reconfigure instead.
+- *reauthentication-flow*: the devices have no password.
+- *dynamic-devices*, *stale-devices*: one device per entry; its monitors are
+  fixed per model.
+- *repair-issues*: nothing needs you to act; a switched-off device is normal.
+- *action-setup*, *docs-actions*, *docs-conditions*, *docs-triggers*,
+  *docs-configuration-parameters*, *appropriate-polling*: there are no service
+  actions, conditions, triggers or options, and nothing is polled.
+
+The test suite covers the config flow (user with port detection, discovery with
+address following and reconfigure), setup with the device on and off, all
+controls of both device families, translated errors, logging when the device
+goes away and comes back, diagnostics redaction, and the protocol client against
+a simulated SmartScope and Audio Monitor, including hostile input, and that
+every connection goes to the configured device (see [Local only](#local-only)).
+Test coverage is above 95%; the Tests workflow fails below that.
 
 ## License
 

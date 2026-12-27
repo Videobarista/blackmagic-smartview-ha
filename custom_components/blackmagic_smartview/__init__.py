@@ -16,6 +16,7 @@ from .const import (
     CONF_CACHED_NAME,
     CONF_DEVICE_TYPE,
     DEVICE_TYPE_SMARTVIEW,
+    DOMAIN,
     NAME_MAX_LENGTH,
 )
 
@@ -46,8 +47,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmartViewConfigEntry) ->
         await client.connect()
     except SmartViewConnectionError as err:
         if not entry.data.get(CONF_CACHED_MODEL):
-            raise ConfigEntryNotReady(str(err)) from err
-        _LOGGER.debug("Monitor offline at startup, starting with cached model: %s", err)
+            raise ConfigEntryNotReady(
+                translation_domain=DOMAIN,
+                translation_key="cannot_connect",
+                translation_placeholders={"host": entry.data[CONF_HOST], "error": str(err)},
+            ) from err
+        # Logged once; "Reconnected ..." follows when the device is back
+        _LOGGER.info(
+            "The device at %s is not reachable; starting with what it reported last time",
+            entry.data[CONF_HOST],
+        )
+        _LOGGER.debug("Connect error: %s", err)
         client.preload(
             entry.data.get(CONF_CACHED_MODEL),
             entry.data.get(CONF_CACHED_NAME),

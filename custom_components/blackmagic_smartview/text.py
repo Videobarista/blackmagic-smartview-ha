@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import SmartViewConfigEntry
 from .client import SmartViewCommandError, SmartViewValueError
-from .const import NAME_MAX_LENGTH, NAME_PATTERN, RENAME_COOLDOWN
+from .const import DOMAIN, NAME_MAX_LENGTH, NAME_PATTERN, RENAME_COOLDOWN
 from .entity import SmartViewEntity, async_send
 
 _LOGGER = logging.getLogger(__name__)
@@ -62,7 +62,7 @@ class SmartViewNameText(SmartViewEntity, TextEntity):
         """Rename the device."""
         name = value.strip()
         if not name:
-            raise ServiceValidationError("The device name cannot be empty.")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="empty_name")
         restarts_network = not self._client.state.is_audio_monitor
         if (
             restarts_network
@@ -70,8 +70,9 @@ class SmartViewNameText(SmartViewEntity, TextEntity):
             and (remaining := RENAME_COOLDOWN - (time.monotonic() - self._last_rename)) > 0
         ):
             raise ServiceValidationError(
-                "The SmartView is still restarting its network after the last rename. "
-                f"Try again in {int(remaining) + 1} seconds."
+                translation_domain=DOMAIN,
+                translation_key="rename_cooldown",
+                translation_placeholders={"seconds": str(int(remaining) + 1)},
             )
         fields = {self._client.state.name_field: name}
         try:

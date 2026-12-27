@@ -1,0 +1,94 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "dhcp": {
+        "default": "mdi:ip-network"
+      },
+      "inverted": {
+        "default": "mdi:screen-rotation"
+      }
+    },
+    "number": {
+      "brightness": {
+        "default": "mdi:brightness-6"
+      },
+      "contrast": {
+        "default": "mdi:contrast-box"
+      },
+      "saturation": {
+        "default": "mdi:palette"
+      },
+      "speaker_volume": {
+        "default": "mdi:volume-high"
+      },
+      "headphone_volume": {
+        "default": "mdi:headphones"
+      }
+    },
+    "select": {
+      "scope_mode": {
+        "default": "mdi:chart-bell-curve"
+      },
+      "audio_channels": {
+        "default": "mdi:surround-sound"
+      },
+      "tally_color": {
+        "default": "mdi:palette-outline"
+      },
+      "widescreen_sd": {
+        "default": "mdi:aspect-ratio"
+      },
+      "lut": {
+        "default": "mdi:tune-variant"
+      },
+      "monitor_input": {
+        "default": "mdi:video-input-component"
+      },
+      "audio_input": {
+        "default": "mdi:audio-input-xlr"
+      },
+      "meter_mode": {
+        "default": "mdi:chart-bar"
+      },
+      "solo": {
+        "default": "mdi:headphones-box"
+      }
+    },
+    "sensor": {
+      "ip_address": {
+        "default": "mdi:ip"
+      },
+      "hostname": {
+        "default": "mdi:dns"
+      },
+      "protocol_version": {
+        "default": "mdi:information-outline"
+      },
+      "model": {
+        "default": "mdi:monitor"
+      },
+      "sdi_output_level": {
+        "default": "mdi:sine-wave"
+      }
+    },
+    "switch": {
+      "tally": {
+        "default": "mdi:alarm-light-outline",
+        "state": {
+          "on": "mdi:alarm-light"
+        }
+      },
+      "mute": {
+        "default": "mdi:volume-high",
+        "state": {
+          "on": "mdi:volume-off"
+        }
+      }
+    },
+    "text": {
+      "device_name": {
+        "default": "mdi:rename-box"
+      }
+    }
+  }
+}

@@ -146,6 +146,29 @@ async def test_reconnects_after_device_drop(client: SmartViewClient, device: Moc
     assert changes[-1] is True
 
 
+async def test_offline_and_back_is_logged_once_each(
+    client: SmartViewClient, device: MockSmartView, caplog: pytest.LogCaptureFixture
+) -> None:
+    """One info line when the device goes away, one when it is back; retries stay quiet."""
+    caplog.set_level(logging.DEBUG, logger=client_module.__name__)
+    await client.connect()
+    await client.start()
+
+    # Refuse more than one reconnect attempt, so the supervisor backs off in between
+    device.refuse_connections = 10
+    await device.drop_all()
+    await _wait_for(lambda: client.connected and device.refuse_connections == 0, timeout=10)
+
+    ours = [record for record in caplog.records if record.name == client_module.__name__]
+    info = [record.getMessage() for record in ours if record.levelno == logging.INFO]
+    assert info == [
+        f"Lost connection to the device at {client.host}",
+        f"Reconnected to the device at {client.host}",
+    ]
+    assert any("Reconnect to" in record.getMessage() for record in ours)
+    assert not [record for record in ours if record.levelno >= logging.WARNING]
+
+
 async def test_oversized_line_drops_connection_and_reconnects(
     client: SmartViewClient, device: MockSmartView
 ) -> None:

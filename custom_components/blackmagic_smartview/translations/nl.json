@@ -273,5 +273,25 @@
         "audio_monitor": "Audio Monitor (poort 9996)"
       }
     }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Kan geen verbinding maken met het apparaat op {host}: {error}"
+    },
+    "invalid_value": {
+      "message": "Deze waarde kan niet naar het apparaat worden gestuurd: regeleinden en andere stuurtekens zijn niet toegestaan."
+    },
+    "rejected": {
+      "message": "Het apparaat weigerde deze instelling ({fields}). Je model of firmware ondersteunt dit mogelijk niet."
+    },
+    "no_response": {
+      "message": "Het apparaat op {host} reageerde niet."
+    },
+    "empty_name": {
+      "message": "De apparaatnaam mag niet leeg zijn."
+    },
+    "rename_cooldown": {
+      "message": "De SmartView start na de vorige naamswijziging zijn netwerk nog opnieuw op. Probeer het over {seconds} seconden opnieuw."
+    }
   }
 }
