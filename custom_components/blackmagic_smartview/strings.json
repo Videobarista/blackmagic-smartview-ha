@@ -22,16 +22,16 @@
         "title": "Reconfigure",
         "description": "Change the IP address of the device. The device type and port stay the same.",
         "data": {
-          "host": "Host"
+          "host": "[%key:component::blackmagic_smartview::config::step::user::data::host%]"
         },
         "data_description": {
-          "host": "IP address or hostname of the SmartView, SmartScope or Audio Monitor."
+          "host": "[%key:component::blackmagic_smartview::config::step::user::data_description::host%]"
         }
       }
     },
     "error": {
-      "cannot_connect": "Cannot connect. Check the IP address, and that port 9992 (SmartView) or 9996 (Audio Monitor) is reachable.",
-      "already_configured": "This device is already configured.",
+      "cannot_connect": "[%key:component::blackmagic_smartview::config::abort::cannot_connect%]",
+      "already_configured": "[%key:component::blackmagic_smartview::config::abort::already_configured%]",
       "invalid_host": "Enter an IP address or hostname only, without http://, a path or a port.",
       "wrong_device": "This address belongs to a different device. To add that device, use Add integration."
     },

@@ -41,6 +41,8 @@ INTEGRATION_LOGGER = f"custom_components.{DOMAIN}"
 # translation_key="..." right after translation_domain=DOMAIN: an exception
 EXCEPTION_KEY = re.compile(r'translation_domain=DOMAIN,\s*translation_key="(\w+)"')
 # Entities whose device class already gives them an icon
+# A reference in strings.json to a text elsewhere in the same file
+REFERENCE = re.compile(rf"^\[%key:component::{DOMAIN}::([a-z0-9_:]+)%\]$")
 ICON_FROM_DEVICE_CLASS = {
     ("binary_sensor", "connection"),
     ("button", "identify"),
@@ -50,6 +52,22 @@ ICON_FROM_DEVICE_CLASS = {
 
 def _load(name: str) -> dict:
     return json.loads((INTEGRATION / name).read_text(encoding="utf-8"))
+
+
+def _resolve(data: object, strings: dict) -> object:
+    """Replace each reference in strings.json by the text it points to."""
+    if isinstance(data, dict):
+        return {key: _resolve(value, strings) for key, value in data.items()}
+    if isinstance(data, str) and (match := REFERENCE.match(data)):
+        target: object = strings
+        for part in match.group(1).split("::"):
+            assert isinstance(target, dict), match.group(1)
+            target = target[part]
+        # Only one level of references, like Home Assistant's own translations
+        assert isinstance(target, str), match.group(1)
+        assert "[%key:" not in target, match.group(1)
+        return target
+    return data
 
 
 def _keys(data: object, prefix: str = "") -> set[str]:
@@ -212,10 +230,17 @@ def test_icons_match_the_entities() -> None:
 
 
 def test_translations_are_complete() -> None:
-    """English equals strings.json; Dutch has exactly the same texts."""
+    """English equals strings.json with its references filled in; Dutch has the same texts.
+
+    Home Assistant reads a custom integration's translation files as they are,
+    so only strings.json may point to another text; the files in translations/
+    hold every text in full.
+    """
     strings = _load("strings.json")
-    assert _load("translations/en.json") == strings
+    assert _load("translations/en.json") == _resolve(strings, strings)
     assert _keys(_load("translations/nl.json")) == _keys(strings)
+    for name in ("translations/en.json", "translations/nl.json"):
+        assert "[%key:" not in (INTEGRATION / name).read_text(encoding="utf-8"), name
 
 
 def test_every_exception_has_a_translation() -> None:
