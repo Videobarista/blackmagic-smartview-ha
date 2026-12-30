@@ -93,6 +93,7 @@ class SmartViewNumber(SmartViewMonitorEntity, NumberEntity):
         """Initialise the number."""
         super().__init__(entry, monitor, description.key)
         self.entity_description = description
+        self._value_field = description.field
 
     @property
     def native_value(self) -> float | None:

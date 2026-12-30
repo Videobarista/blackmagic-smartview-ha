@@ -22,9 +22,15 @@ PARALLEL_UPDATES = 0
 
 
 def _flag(value: str | None) -> bool | None:
+    """Return a reported flag; a value that is neither true nor false is unknown."""
     if value is None:
         return None
-    return value.strip().lower() in ("true", "on", "yes", "1")
+    text = value.strip().lower()
+    if text in ("true", "on", "yes", "1"):
+        return True
+    if text in ("false", "off", "no", "0"):
+        return False
+    return None
 
 
 @dataclass(frozen=True, kw_only=True)

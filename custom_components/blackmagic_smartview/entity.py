@@ -93,11 +93,25 @@ class SmartViewEntity(Entity):
 class SmartViewMonitorEntity(SmartViewEntity):
     """Base class for entities that belong to one monitor (A, B)."""
 
+    # The setting a control shows and changes; None for entities without a value
+    _value_field: str | None = None
+
     def __init__(self, entry: SmartViewConfigEntry, monitor: str, key: str) -> None:
         """Initialise the entity."""
         super().__init__(entry, f"monitor_{monitor.lower()}_{key}")
         self._monitor = monitor
         self._attr_translation_placeholders = {"monitor": monitor}
+
+    @property
+    def available(self) -> bool:
+        """Return True when connected and the device has reported this setting.
+
+        A control whose value the device never reported stays unavailable, so it
+        cannot be used while Home Assistant does not know the setting.
+        """
+        if not super().available:
+            return False
+        return self._value_field is None or self._value_field in self.monitor_state
 
     @property
     def monitor_state(self) -> dict[str, str]:
@@ -117,6 +131,15 @@ class AudioMonitorEntity(SmartViewEntity):
         super().__init__(entry, key)
         self._block = block
         self._field = field
+
+    @property
+    def available(self) -> bool:
+        """Return True when connected and the device has reported this setting.
+
+        A control whose value the device never reported stays unavailable, so it
+        cannot be used while Home Assistant does not know the setting.
+        """
+        return super().available and self.reported is not None
 
     @property
     def reported(self) -> str | None:

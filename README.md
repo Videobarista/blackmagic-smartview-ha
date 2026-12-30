@@ -1,17 +1,19 @@
 # Blackmagic SmartView / SmartScope / Audio Monitor for Home Assistant
 
+<!-- ha-marketplace:exclude-start -->
 [![Ruff](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/ruff.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/ruff.yml)
 [![Hassfest](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hassfest.yml)
 [![HACS](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hacs.yml)
 [![CodeQL](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/codeql.yml)
 [![Tests](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/tests.yml)
-[![Quality scale: Gold aligned](https://img.shields.io/badge/quality%20scale-Gold%20aligned-ffd700.svg)](#quality-scale)
+[![Quality scale: Gold (aligned)](https://img.shields.io/badge/quality%20scale-Gold%20%28aligned%29-ffd700.svg)](#quality-scale)
 [![Local only](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/local-only.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/local-only.yml)
 [![IoT class](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVideobarista%2Fblackmagic-smartview-ha%2Fmain%2Fcustom_components%2Fblackmagic_smartview%2Fmanifest.json&query=%24.iot_class&label=IoT%20class&color=41BDF5)](#local-only)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/Videobarista/blackmagic-smartview-ha?sort=semver)](https://github.com/Videobarista/blackmagic-smartview-ha/releases)
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Videobarista&repository=blackmagic-smartview-ha&category=integration)
+<!-- ha-marketplace:exclude-end -->
 
 Home Assistant custom integration for Blackmagic Design SmartView and
 SmartScope monitors (SmartView Ethernet Protocol, TCP port 9992) and the
@@ -50,11 +52,15 @@ are not supported here.
 - **Rack work**: the identify button shows a white border for 15 seconds, so you
   find the right monitor.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 HACS → Custom repositories → add this repository URL → category
 **Integration** → install → restart Home Assistant. Then add a device in one of
 the two ways below.
+<!-- ha-marketplace:exclude-end -->
+
+## Adding a device
 
 ### Automatic discovery
 
@@ -145,6 +151,12 @@ Switching off the studio is a normal situation, not an error:
   entities are there, just unavailable until the device is reachable.
 
 ## Supported functions
+
+A control only becomes usable once the device has reported its current value,
+so nothing is changed from a setting Home Assistant does not know. Until then
+it shows as unavailable. A value the device reports in a form the integration
+does not recognise (for example a scope mode of newer firmware) is shown as
+unknown, never as a made-up value.
 
 ### SmartView and SmartScope
 
@@ -406,7 +418,9 @@ The integration ships its own icon in
 and later picks up automatically. It is an original, generic design (a dual
 monitor showing a waveform and a tally border), not the Blackmagic Design logo.
 Replace `icon.png` (256x256) and `icon@2x.png` (512x512) with your own artwork
-if you prefer, then restart Home Assistant.
+if you prefer, then restart Home Assistant. That folder may only hold the image
+files Home Assistant uses; the requirements are in
+[`Brand/README.md`](Brand/README.md).
 
 ## Removal
 

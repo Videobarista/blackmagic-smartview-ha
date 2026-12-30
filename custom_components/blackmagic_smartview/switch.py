@@ -48,6 +48,7 @@ class SmartViewTallySwitch(SmartViewMonitorEntity, SwitchEntity):
     """
 
     _attr_translation_key = "tally"
+    _value_field = FIELD_BORDER
 
     def __init__(self, entry: SmartViewConfigEntry, monitor: str) -> None:
         """Initialise the switch."""
@@ -102,11 +103,11 @@ class AudioMonitorMuteSwitch(AudioMonitorEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool | None:
-        """Return True when muted."""
+        """Return True when muted; a value other than true or false is unknown."""
         raw = self.reported
         if raw is None:
             return None
-        return raw.strip().lower() == "true"
+        return {"true": True, "false": False}.get(raw.strip().lower())
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Mute."""

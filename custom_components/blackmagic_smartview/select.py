@@ -140,6 +140,7 @@ class SmartViewSelect(SmartViewMonitorEntity, SelectEntity):
         """Initialise the select."""
         super().__init__(entry, monitor, description.key)
         self.entity_description = description
+        self._value_field = description.field
 
     def _option_for(self, raw: str | None) -> str | None:
         """Map a protocol value to an option key (case-insensitive)."""

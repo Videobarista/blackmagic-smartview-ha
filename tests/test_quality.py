@@ -22,7 +22,13 @@ from custom_components.blackmagic_smartview.const import DOMAIN
 from custom_components.blackmagic_smartview.diagnostics import _mask
 from custom_components.blackmagic_smartview.entity import async_send
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_HOST, CONF_PORT, STATE_UNKNOWN
+from homeassistant.const import (
+    CONF_HOST,
+    CONF_PORT,
+    STATE_OFF,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
@@ -226,17 +232,43 @@ def test_every_exception_has_a_translation() -> None:
 # --------------------------------------------- unexpected values from the device
 
 
-async def test_odd_values_show_as_unknown(
+async def test_unreported_tally_border_is_unavailable(
     hass: HomeAssistant, config_entry: MockConfigEntry, fake_client: type[FakeClient]
 ) -> None:
-    """A missing tally border is unknown, not off."""
+    """A tally border the device does not report is not shown as off, and cannot be used."""
     await _setup(hass, config_entry)
     client = fake_client.instances[0]
     client.state.monitors["A"].pop("Border")
     client.push("MONITOR A:\nBrightness: 100\n\n")
     await hass.async_block_till_done()
 
-    assert _state(hass, "switch", config_entry, "monitor_a_tally") == STATE_UNKNOWN
+    assert _state(hass, "switch", config_entry, "monitor_a_tally") == STATE_UNAVAILABLE
+    assert _state(hass, "switch", config_entry, "monitor_b_tally") == STATE_OFF
+
+
+async def test_setting_is_usable_once_reported(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    fake_client: type[FakeClient],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A setting the model supports but the device did not report waits for the device."""
+    monkeypatch.delitem(mock_smartview.DUMP_BLOCKS["MONITOR B"], "Saturation")
+    await _setup(hass, config_entry)
+    client = fake_client.instances[0]
+    saturation = _entity_id(hass, "number", config_entry, "monitor_b_saturation")
+
+    assert _state(hass, "number", config_entry, "monitor_b_saturation") == STATE_UNAVAILABLE
+    assert _state(hass, "number", config_entry, "monitor_a_saturation") == "128"
+
+    # Nothing reaches the device while the setting is unknown
+    await _call(hass, "number", "set_value", saturation, value=200)
+    assert client.sent == []
+
+    client.push("MONITOR B:\nSaturation: 90\n\n")
+    await hass.async_block_till_done()
+
+    assert _state(hass, "number", config_entry, "monitor_b_saturation") == "90"
 
 
 async def test_audio_monitor_odd_values_show_as_unknown(
@@ -264,10 +296,24 @@ async def test_audio_monitor_odd_values_show_as_unknown(
     await hass.async_block_till_done()
 
     assert _state(hass, "sensor", audio_entry, "audio_delay") == STATE_UNKNOWN
+    assert _state(hass, "switch", audio_entry, "mute") == STATE_UNAVAILABLE
+
+    client.push("AUDIO OUTPUT:\nMute: maybe\n\n")
+    await hass.async_block_till_done()
+
+    # Reported again: usable, but a value the integration cannot read is unknown
     assert _state(hass, "switch", audio_entry, "mute") == STATE_UNKNOWN
+
+    client.push("AUDIO OUTPUT:\nMute: false\n\n")
+    await hass.async_block_till_done()
+
+    assert _state(hass, "switch", audio_entry, "mute") == STATE_OFF
 
 
 def test_helpers_handle_missing_values() -> None:
-    """Missing flags stay unknown; MAC addresses in lists are masked too."""
+    """Missing or unreadable flags stay unknown; MAC addresses in lists are masked too."""
     assert _flag(None) is None
+    assert _flag("maybe") is None
+    assert _flag(" 1 ") is True
+    assert _flag("OFF") is False
     assert _mask(["SmartScopeDuo-7c2e0d000001", 5]) == ["SmartScopeDuo-xxxxxxxxxxxx", 5]
