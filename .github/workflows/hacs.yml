@@ -16,14 +16,32 @@ jobs:
     name: HACS
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # HACS recommends @main; the last tagged release predates current checks
-      # (such as local brand images). It runs with a read-only token and no secrets.
+      # The HACS checks read the repository through the GitHub API, so no
+      # checkout is needed. The image of hacs/action@main is run directly,
+      # because the action passes on warnings (such as a missing brand image
+      # or manifest category) and the HACS store review does not: here a
+      # warning fails the check as well. HACS recommends main; the last tagged
+      # release predates current checks. It runs with a read-only token and no
+      # secrets.
       - name: Run HACS validation
-        uses: hacs/action@main
-        with:
-          category: integration
+        env:
+          INPUT_CATEGORY: integration
+          INPUT_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          status=0
+          docker run --rm \
+            -e INPUT_CATEGORY -e INPUT_GITHUB_TOKEN \
+            -e GITHUB_REPOSITORY -e GITHUB_ACTOR \
+            -e GITHUB_EVENT_PATH=/github/workflow/event.json \
+            -v "$GITHUB_EVENT_PATH:/github/workflow/event.json:ro" \
+            ghcr.io/hacs/action:main 2>&1 | tee "$RUNNER_TEMP/hacs.log" \
+            || status=$?
+          problems=$(grep -iE '^::(error|warning)::' "$RUNNER_TEMP/hacs.log" || true)
+          if [ -n "$problems" ]; then
+            while IFS= read -r line; do
+              echo "::error title=HACS::$(echo "${line#*::*::}" | sed 's/^ *//')"
+            done <<< "$problems"
+            exit 1
+          fi
+          exit "$status"

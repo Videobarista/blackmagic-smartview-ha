@@ -22,6 +22,22 @@ jobs:
           persist-credentials: false
 
       # Home Assistant only publishes hassfest on its master branch; the tagged
-      # release is years old. It runs with a read-only token and no secrets.
+      # release is years old. The image is run directly instead of through
+      # home-assistant/actions/hassfest, because that action passes on
+      # warnings and the HACS store review does not: here a warning fails the
+      # check as well. It runs with a read-only token and no secrets.
       - name: Run hassfest
-        uses: home-assistant/actions/hassfest@master
+        run: |
+          set -o pipefail
+          status=0
+          docker run --rm -v "$GITHUB_WORKSPACE:/github/workspace" \
+            ghcr.io/home-assistant/hassfest 2>&1 | tee "$RUNNER_TEMP/hassfest.log" \
+            || status=$?
+          problems=$(grep -E '^\* \[(ERROR|WARNING)\] ' "$RUNNER_TEMP/hassfest.log" || true)
+          if [ -n "$problems" ]; then
+            while IFS= read -r line; do
+              echo "::error title=hassfest::${line#\* }"
+            done <<< "$problems"
+            exit 1
+          fi
+          exit "$status"
