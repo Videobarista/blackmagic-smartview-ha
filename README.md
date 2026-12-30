@@ -1,6 +1,7 @@
 # Blackmagic SmartView / SmartScope / Audio Monitor for Home Assistant
 
-<!-- ha-marketplace:exclude-start -->
+⭐ **Using or liking this integration? Give it a star on [GitHub](https://github.com/Videobarista/blackmagic-smartview-ha)**, it helps others find it.
+
 [![Ruff](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/ruff.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/ruff.yml)
 [![Hassfest](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hassfest.yml)
 [![HACS](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/Videobarista/blackmagic-smartview-ha/actions/workflows/hacs.yml)
@@ -12,6 +13,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/Videobarista/blackmagic-smartview-ha?sort=semver)](https://github.com/Videobarista/blackmagic-smartview-ha/releases)
 
+<!-- ha-marketplace:exclude-start -->
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Videobarista&repository=blackmagic-smartview-ha&category=integration)
 <!-- ha-marketplace:exclude-end -->
 
